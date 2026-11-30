@@ -1,5 +1,7 @@
+import argparse
 import gzip
 import os
+import time
 from urllib import request
 
 import pandas as pd
@@ -41,10 +43,38 @@ def stream_dataset():
             yield edge
 
 
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Evaluate TRIÈST-BASE and TRIÈST-IMPR on a graph dataset."
+    )
+    parser.add_argument(
+        "-M",
+        type=int,
+        default=200000,
+        help="Sample size(s) M (default: 200000)",
+    )
+    return parser.parse_args()
+
+
+def count_triangle(M):
+    tb = TriestBase(M)
+    ti = TriestIMPR(M)
+
+    start_time = time.time()
+    print("Count triangle using Triest Base")
+    tb.execute(stream_dataset())
+    print("Approximate number of triangle", f"{tb.get_estimate_global_counter():.2f}")
+    print("Elapsed time:", f"{time.time() - start_time:.2f} seconds")
+
+    start_time = time.time()
+    print("Count triangle using Triest Improved")
+    ti.execute(stream_dataset())
+    print("Approximate number of triangle", f"{ti.get_estimate_global_counter():.2f}")
+    print("Elapsed time:", f"{time.time() - start_time:.2f} seconds")
+
+
 if __name__ == "__main__":
+    args = parse_args()
     get_real_dataset()
 
-    a = TriestIMPR(200000)
-    a.execute(stream_dataset())
-    print("M penuh:", a.get_estimate_global_counter())
-
+    count_triangle(args.M)
